@@ -1,3 +1,7 @@
+*** Update July 9 2026
+- Implemented homepage infinite scroll loop in `public/index.html`, allowing book cards to continue loading in batches and wrap back to the first book once the end is reached.
+- Updated scroll state logic so the infinite mode no longer stops when the list ends, creating a continuous scroll experience.
+
 *** Update June 23 2026 7.00pm
 No more quiz 3. I'll check your project's progress.
 

@@ -787,12 +787,15 @@
         booksViewInfo.textContent = `Showing page ${currentPage} of ${totalPages}`;
         renderPaginationControls();
       } else {
-        renderBooks(items.slice(0, infinitePage * itemsPerPage));
-        const more = items.length > infinitePage * itemsPerPage;
-        booksViewInfo.textContent = more
-          ? `Infinite scroll: loaded ${Math.min(items.length, infinitePage * itemsPerPage)} of ${items.length} books.`
-          : `Infinite scroll: showing all ${items.length} books.`;
-        booksPaginationControls.innerHTML = more ? '<span style="color:#444;">Scroll down to load more</span>' : '<span style="color:#444;">No more books to load</span>';
+        const visibleCount = infinitePage * itemsPerPage;
+        const loopedItems = items.length
+          ? Array.from({ length: visibleCount }, (_, idx) => items[idx % items.length])
+          : [];
+        renderBooks(loopedItems);
+        booksViewInfo.textContent = items.length
+          ? `Infinite scroll: loaded ${visibleCount} books (looping)`
+          : 'No books available yet.';
+        booksPaginationControls.innerHTML = '<span style="color:#444;">Scroll down to load more</span>';
       }
     };
 
@@ -800,14 +803,12 @@
       if (viewMode !== 'infinite' || infiniteLoading) return;
       const rect = booksContainer.getBoundingClientRect();
       if (rect.bottom - window.innerHeight < 160) {
+        const items = loadedItems.length ? loadedItems : sampleBooks;
+        if (!items.length) return;
         infiniteLoading = true;
         setTimeout(() => {
-          const items = loadedItems.length ? loadedItems : sampleBooks;
-          const totalPages = Math.max(1, Math.ceil(items.length / itemsPerPage));
-          if (infinitePage < totalPages) {
-            infinitePage += 1;
-            renderBooksView();
-          }
+          infinitePage += 1;
+          renderBooksView();
           infiniteLoading = false;
         }, 250);
       }
