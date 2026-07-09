@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bookverse Store</title>
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .genre-group { margin-bottom: 36px; }
+    .genre-group-title { margin: 0 0 16px; font-size: 1.5rem; color: #432222; }
+    .book-card-genre { color: #7a5c3f; font-size: 0.9rem; margin: 8px 0; }
+    .book-card { cursor: pointer; }
+    .book-preview-modal { position: fixed; inset: 0; display: none; align-items: flex-start; justify-content: center; background: rgba(255,255,255,0.97); z-index: 50; overflow-y: auto; padding: 24px 16px; }
+    .book-preview-modal.open { display: flex; }
+    .book-preview-card { width: min(960px, calc(100% - 40px)); max-width: 960px; min-height: 0; max-height: calc(100vh - 48px); background: #fff; border-radius: 24px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.16); display: grid; grid-template-columns: minmax(260px, 380px) minmax(380px, 1fr); grid-auto-rows: minmax(0, 1fr); gap: 24px; min-width: 0; align-items: stretch; }
+    .book-preview-card > img { width: auto; height: auto; max-width: 100%; max-height: calc(100vh - 220px); display: block; margin: auto; object-fit: contain; object-position: center; background: #f7f6f4; transition: none; cursor: default; min-width: 0; min-height: 240px; }
+    .book-preview-card > img[src=''] { display: none; }
+    .book-preview-left { display: flex; flex-direction: column; gap: 18px; padding: 18px; box-sizing: border-box; }
+    .book-preview-left img { width: 100%; height: auto; max-height: calc(100vh - 360px); object-fit: contain; display: block; }
+    .book-preview-left .preview-review-section { overflow: auto; max-height: calc(100vh - 460px); }
+    @media (max-width: 980px) {
+      .book-preview-card { grid-template-columns: 1fr; height: auto; max-height: calc(100vh - 40px); min-height: 420px; }
+      .book-preview-card > img { width: 100%; height: auto; min-height: 220px; max-height: 34vh; object-fit: contain; object-position: center; }
+    }
+    .book-preview-content { padding: 20px; display: grid; grid-template-rows: 1fr auto; gap: 16px; background: #fff; height: 100%; max-height: 100%; overflow: hidden; min-width: 0; min-height: 0; position: relative; }
+    .book-preview-body { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding-bottom: 16px; max-height: 100%; }
+    .book-preview-actionbar { position: sticky; bottom: 0; background: #fff; padding: 16px 24px 24px; border-top: 1px solid #ececec; box-shadow: inset 0 1px 0 rgba(0,0,0,0.06); z-index: 10; }
+    .book-preview-body p, .book-preview-body h2, .book-preview-body .book-card-genre, .book-preview-body .review-list { max-width: 100%; }
+    .preview-thumbs { display:flex; gap:12px; margin-top:16px; overflow-x:auto; padding: 12px 0; max-width: 100%; }
+    .preview-thumbs::-webkit-scrollbar { height: 8px; }
+    .preview-thumbs::-webkit-scrollbar-thumb { background: rgba(100, 13, 20, 0.20); border-radius: 999px; }
+    .book-preview-content .preview-thumb { width: 120px; height: 160px; object-fit: contain; cursor:pointer; border-radius:14px; border:1px solid rgba(229, 231, 235, 0.9); flex:0 0 auto; background: #fff; padding: 6px; }
+    .book-preview-content .preview-thumb:hover { transform: scale(1.02); box-shadow: 0 10px 20px rgba(0,0,0,0.08); }
+    .preview-review-section { border-top: 1px solid #eee; padding-top: 18px; }
+    .preview-review-section h3 { margin: 0 0 12px; font-size: 1rem; }
+    .preview-review-section .review-list { margin-top: 0; }
+    .book-preview-actionbar .book-preview-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 0; justify-content: flex-start; }
+    .book-preview-actionbar .book-preview-buttons button { min-width: 120px; }
+    .book-preview-close { position: absolute; top: 20px; right: 24px; padding: 12px 16px; border-radius: 999px; border: none; background: white; cursor: pointer; font-size: 1rem; }
+    .book-preview-buttons { display: flex; gap: 10px; flex-wrap: wrap; margin-top: auto; }
+    .book-preview-description { line-height: 1.6; color: #444; font-size: 0.98rem; margin-top: 8px; }
+    .reviews-shell { display: grid; gap: 24px; margin-top: 28px; }
+    .review-form { background: #fff; border: 1px solid rgba(100, 13, 20, 0.12); border-radius: 24px; padding: 24px; box-shadow: 0 18px 40px rgba(15, 23, 42, 0.06); }
+    .review-form .rating-control { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+    .review-form .rating-control label { display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; color: #374151; font-size: 0.95rem; }
+    .review-form .rating-control input { display: none; }
+    .review-form .rating-control .star { font-size: 1.8rem; color: #d1d5db; transition: color 0.2s ease; }
+    .review-form .rating-control input:checked + .star,
+    .review-form .rating-control label:hover .star { color: #b91c1c; }
+    .review-list { display: grid; gap: 16px; margin-top: 16px; }
+    .review-card { background: #fff; border: 1px solid rgba(100, 13, 20, 0.12); border-radius: 20px; padding: 18px; }
+    .review-card-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .review-card h4 { margin: 0; font-size: 1.1rem; }
+    .review-stars { color: #b91c1c; font-size: 1.05rem; letter-spacing: 0.05em; }
+    .review-author { color: #6b7280; font-size: 0.9rem; margin-top: 12px; }
+    .review-form button { margin-top: 18px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="main-header">
+      <div class="brand">Bookverse</div>
+      <div class="search-bar">
+        <input type="text" placeholder="Search Bookverse" aria-label="Search books" />
+        <button class="search-button">🔍</button>
+      </div>
+      <div class="user-actions" id="userActions">
+        <a href="/login">Login/Register</a>
+        <a href="#">Wishlist</a>
+        <a href="/cart" class="cart">Cart <span id="cartCount">0</span></a>
+      </div>
+    </div>
+
+    <nav class="category-nav">
+      <a href="#" class="nav-link active" data-section="books">BOOKS</a>
+      <a href="#" class="nav-link" data-section="bestsellers">BESTSELLERS</a>
+      <a href="#" class="nav-link" data-section="collections">COLLECTIONS</a>
+      <a href="#" class="nav-link" data-section="new-section">NEW!</a>
+      <a href="#" class="nav-link" data-section="preorders">PRE-ORDERS</a>
+      <a href="#" class="nav-link" data-section="sale">SALE</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="trending-section" id="collections">
+      <div class="trending-header">
+        <h2>Explore Bookverse</h2>
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+          <button id="load-books" class="button button-secondary">Refresh</button>
+          <div id="viewModeControls" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="font-weight:600; color:#3b3b3b;">View mode:</span>
+            <button id="paginationModeBtn" type="button" class="button button-secondary">Pagination</button>
+            <button id="infiniteModeBtn" type="button" class="button button-secondary">Infinite Scroll</button>
+          </div>
+        </div>
+      </div>
+      <div id="booksViewInfo" style="margin:12px 0 0; font-size:0.95rem; color:#555;"></div>
+      <div id="books" class="book-grid"></div>
+      <div id="booksPaginationControls" style="margin-top:20px; display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap;"></div>
+    </section>
+
+    <section class="trending-section hidden-section" id="bestsellers">
+      <div class="trending-header">
+        <h2>Best Sellers</h2>
+      </div>
+      <p class="section-description">These are the books customers have bought the most. If a title appears here, it means it has been chosen often by users.</p>
+      <div id="bestSellers" class="book-grid"></div>
+    </section>
+
+
+    <section class="trending-section hidden-section" id="new-section">
+      <div class="trending-header">
+        <h2>New!</h2>
+      </div>
+      <p class="section-description">New arrivals appear here when the admin adds a new book. These titles also show up in the main collection so you can discover the latest arrivals across the site.</p>
+      <div id="newArrivals" class="book-grid"></div>
+    </section>
+
+    <section class="trending-section hidden-section" id="sale">
+      <div class="trending-header">
+        <h2>Sale</h2>
+      </div>
+      <p class="section-description">Selected books are on sale now with discounts like 25% off. These special prices are applied to popular and newly selected titles.</p>
+      <div id="saleBooks" class="book-grid"></div>
+    </section>
+
+    <section class="trending-section hidden-section" id="preorders">
+      <div class="trending-header">
+        <h2>Pre-Orders</h2>
+      </div>
+      <p class="section-description">Upcoming titles available for pre-order will appear here once added by the admin.</p>
+    </section>
+  </main>
+
+  <div id="bookPreviewModal" class="book-preview-modal" aria-hidden="true">
+      <div class="book-preview-card">
+        <div class="book-preview-left">
+          <img id="previewImage" src="" alt="Book preview image" />
+          <div id="previewReviewSection" class="preview-review-section" style="margin-top:12px;">
+            <h3 style="margin:0 0 12px; font-size:1rem; color:#1f2937;">Customer Reviews</h3>
+            <div id="previewReviewList" class="review-list" style="margin-top:0;"></div>
+            <div id="previewReviewFormContainer" class="review-form" style="margin-top:12px;"></div>
+          </div>
+        </div>
+        <div class="book-preview-content">
+          <button class="book-preview-close" type="button" onclick="closeBookPreview()">✕</button>
+          <div class="book-preview-body">
+            <h2 id="previewTitle"></h2>
+            <div id="previewGenre" class="book-card-genre"></div>
+            <div id="previewAuthor" style="font-weight:600;color:#5b4a3d;"></div>
+            <div id="previewPrice" style="font-size:1.3rem;font-weight:700;color:#2f2f2f;"></div>
+            <p id="previewDescription" class="book-preview-description"></p>
+            <div id="previewThumbs" class="preview-thumbs" aria-hidden="false"></div>
+            <div id="previewQuantityError" style="color:#b3312c; font-size:0.95rem; display:none; margin-top:8px;"></div>
+          </div>
+          <div class="book-preview-actionbar">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+            <label style="display:flex; align-items:center; gap:8px; margin:0; font-weight:600;">Qty:
+              <input id="previewQuantity" type="number" min="1" value="1" style="width:70px; padding:10px; border-radius:10px; border:1px solid #ddd;" />
+            </label>
+            <div id="previewStockInfo" style="font-size:0.95rem; color:#555;">Available: 1+</div>
+          </div>
+          <div class="book-preview-buttons">
+            <button class="button button-primary" id="previewAddBtn" type="button">Add to cart</button>
+            <button class="button button-secondary" type="button" onclick="closeBookPreview()">Back to shopping</button>
+            <button class="button button-primary" id="previewBuyBtn" type="button" style="background:#1f2937; color:#fff;">Buy now</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Side cart panel -->
+  <aside id="sideCart" class="side-cart" aria-hidden="true">
+    <div class="side-cart-header">
+      <h3>Your Cart</h3>
+      <button id="closeSideCart" class="side-cart-close" aria-label="Close cart">✕</button>
+    </div>
+    <div id="sideCartItems" class="side-cart-items">
+      <div class="cart-empty">Your cart is empty.</div>
+    </div>
+    <div class="side-cart-footer">
+      <div class="side-cart-total">Total: <span id="sideCartTotal">₱0.00</span></div>
+      <div class="side-cart-actions">
+        <a href="/cart" class="button button-secondary">View cart</a>
+        <button id="checkoutBtn" class="button button-primary">Checkout</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Toast notification -->
+  <div id="cartToast" class="cart-toast hidden" role="status" aria-live="polite"></div>
+
+  <script>
+    const booksContainer = document.getElementById('books');
+    const bestSellersContainer = document.getElementById('bestSellers');
+    const newArrivalsContainer = document.getElementById('newArrivals');
+    const saleBooksContainer = document.getElementById('saleBooks');
+    const loadBooksButton = document.getElementById('load-books');
+    const searchInput = document.querySelector('.search-bar input');
+    const searchButton = document.querySelector('.search-button');
+    let loadedItems = [];
+    let filteredItems = [];
+
+    const getBooksForMainView = () => {
+      if (filteredItems.length) return filteredItems;
+      if (loadedItems.length) return loadedItems;
+      return sampleBooks;
+    };
+
+    async function loadItemsFromApi() {
+      try {
+        const res = await fetch('/api/v1/items');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && Array.isArray(data.rows)) {
+          loadedItems = data.rows.map(i => {
+            // ensure ItemImages normalized
+            if (Array.isArray(i.ItemImages)) {
+              i.ItemImages = i.ItemImages.map(im => ({ ...im, file_path: im.file_path || im.filePath || im.filePath }));
+            }
+            return i;
+          });
+          filteredItems = [];
+          renderBooksView();
+        }
+      } catch (e) {
+        console.error('Failed to load items from API', e);
+      }
+    }
+
+    const sampleBooks = [];
+
+    const previewReviewFormContainer = document.getElementById('previewReviewFormContainer');
+    let badWords = ['burot', 'tangina', 'puta', 'pikachu'];
+    let badWordsLoaded = false;
+    let currentPreviewItemId = null;
+    let itemReviewSummaries = {};
+
+    async function loadBadWords() {
+      if (badWordsLoaded) return;
+      try {
+        const response = await fetch('/badwords.json');
+        if (response.ok) {
+          const data = await response.json();
+          if (Array.isArray(data)) {
+            badWords = data.map(word => word.toString().trim().toLowerCase()).filter(Boolean);
+          }
+        }
+      } catch (e) {
+        console.warn('Unable to load bad words:', e);
+      }
+      badWordsLoaded = true;
+    }
+
+    async function getDeliveredItemIds() {
+      const token = localStorage.getItem('bookverseToken');
+      if (!token) return new Set();
+
+      try {
+        const res = await fetch('/api/v1/orders', {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (!res.ok) return new Set();
+        const orders = await res.json();
+
+        const deliveredOrders = Array.isArray(orders)
+          ? orders.filter(order => String(order.status || '').toLowerCase() === 'delivered')
+          : [];
+
+        const ids = new Set();
+        await Promise.all(deliveredOrders.map(async order => {
+          try {
+            const itemRes = await fetch(`/api/v1/orders/${order.order_id}/items`, {
+              headers: { Authorization: `Bearer ${token}` }
+            });
+            if (!itemRes.ok) return;
+            const items = await itemRes.json();
+            (items || []).forEach(item => {
+              const id = item.item_id || item.id;
+              if (id) ids.add(Number(id));
+            });
+          } catch (error) {
+            // ignore individual order item fetch errors
+          }
+        }));
+        return ids;
+      } catch (error) {
+        console.warn('Unable to fetch delivered item ids:', error);
+        return new Set();
+      }
+    }
+
+    function getStoredUser() {
+      const raw = localStorage.getItem('bookverseUser');
+      return raw ? JSON.parse(raw) : null;
+    }
+
+    function getCartKey() {
+      const user = getStoredUser();
+      return user && user.id ? `bookverseCart_user_${user.id}` : 'bookverseCart_guest';
+    }
+
+    function updateBookCardReviewLabel(itemId, count, average) {
+      const reviewLabel = document.querySelector(`.book-card-review[data-item-id="${itemId}"]`);
+      if (!reviewLabel) return;
+      const stars = '★'.repeat(Math.round(average || 5)) + '☆'.repeat(5 - Math.round(average || 5));
+      reviewLabel.textContent = `${stars} ${count} review${count === 1 ? '' : 's'}`;
+      reviewLabel.style.opacity = 1;
+    }
+
+    function getCart() {
+      const raw = localStorage.getItem(getCartKey());
+      return raw ? JSON.parse(raw) : [];
+    }
+
+    function saveCart(cart) {
+      localStorage.setItem(getCartKey(), JSON.stringify(cart));
+      updateCartCount();
+    }
+
+    function updateCartCount() {
+      const cartCount = document.getElementById('cartCount');
+      const cart = getCart();
+      if (cartCount) {
+        cartCount.textContent = cart.reduce((sum, item) => sum + (item.quantity || 0), 0);
+      }
+    }
+
+    function clearDeactivatedSession() {
+      localStorage.removeItem('bookverseToken');
+      localStorage.removeItem('bookverseUser');
+    }
+
+    async function verifyActiveUser() {
+      const user = getStoredUser();
+      const token = localStorage.getItem('bookverseToken');
+      if (!user || !user.id || !token) {
+        clearDeactivatedSession();
+        showMessage('Please login or register before adding items to the cart.', 'error');
+        window.location.href = '/login';
+        return false;
+      }
+      if (user.deleted_at) {
+        clearDeactivatedSession();
+        showMessage('You have been deactivated by the admin. Please contact the admin first.', 'error');
+        window.location.href = '/login';
+        return false;
+      }
+
+      try {
+        const res = await fetch('/api/v1/me', {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (!res.ok) {
+          clearDeactivatedSession();
+          const data = await res.json().catch(() => ({}));
+          showMessage(data.error || data.message || 'Your session is no longer valid.', 'error');
+          window.location.href = '/login';
+          return false;
+        }
+        const data = await res.json();
+        if (data.user) {
+          localStorage.setItem('bookverseUser', JSON.stringify({ ...user, ...data.user }));
+        }
+      } catch (err) {
+        console.warn('Unable to verify user session', err);
+      }
+      return true;
+    }
+
+    async function checkUserOnLoad() {
+      const user = getStoredUser();
+      const token = localStorage.getItem('bookverseToken');
+      if (!user || !token) return;
+      if (user.deleted_at) {
+        clearDeactivatedSession();
+        window.location.href = '/login';
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/v1/me', {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (!res.ok) {
+          clearDeactivatedSession();
+          window.location.href = '/login';
+        }
+      } catch (err) {
+        console.warn('Unable to verify user session on load', err);
+      }
+    }
+
+    function ensureLoggedInForCart() {
+      return verifyActiveUser();
+    }
+
+    async function addToCart(item) {
+      if (!(await verifyActiveUser())) return;
+
+      const cart = getCart();
+      const id = item.item_id || item.id;
+      const qty = Number(item.quantity) && Number(item.quantity) > 0 ? Number(item.quantity) : 1;
+      const existing = cart.find(c => c.item_id == id);
+      // Use sale price when item is on sale so user pays the discounted amount
+      const effectivePrice = (item.on_sale && item.sale_price) ? Number(item.sale_price) : (item.sell_price || item.price || 0);
+      const payload = {
+        item_id: id,
+        description: item.description || item.title,
+        sell_price: effectivePrice,
+        original_price: item.sell_price || item.price || 0,
+        img_path: item.img_path || item.image || '',
+        quantity: qty,
+        on_sale: !!item.on_sale,
+        sale_price: item.sale_price || null
+      };
+      if (existing) {
+        existing.quantity = (existing.quantity || 0) + qty;
+      } else {
+        cart.push(payload);
+      }
+      saveCart(cart);
+      showCartToast('Added to cart: ' + payload.description);
+      openSideCart();
+    }
+
+    function getItemReviewSummary(item) {
+      const id = Number(item.item_id || item.id);
+      const summary = itemReviewSummaries[id];
+      const count = Number(item.reviewCount || (summary && summary.count) || 0);
+      const average = Number(item.reviewAverage || (summary && summary.average) || 0);
+      if (count > 0) {
+        const stars = '★'.repeat(Math.round(average || 5)) + '☆'.repeat(5 - Math.round(average || 5));
+        return `${stars} ${count} review${count === 1 ? '' : 's'}`;
+      }
+      return 'Review available after delivery';
+    }
+
+    function renderBookCard(item) {
+      const title = item.description || item.title || 'Untitled book';
+      const author = item.author || item.subtitle || 'Unknown author';
+      const description = item.description_text || 'No description available yet.';
+      const snippet = description.length > 95 ? description.slice(0, 95) + '...' : description;
+      const image = item.img_path || item.image || 'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=800&q=80';
+      const availableStock = item.Stock?.quantity ?? item.quantity ?? item.pages ?? 'N/A';
+      // Prefer explicit sale properties from the API: `on_sale` and `sale_price`.
+      const isOnSale = item.on_sale && item.sale_price;
+      const displayPriceValue = isOnSale ? Number(item.sale_price) : (item.sell_price ? Number(item.sell_price) : item.price ? Number(item.price) : 0);
+      const displayPrice = displayPriceValue ? `₱${displayPriceValue.toFixed(2)}` : 'Free';
+      const originalPriceValue = item.sell_price ? Number(item.sell_price) : (item.price ? Number(item.price) : 0);
+      const originalPriceHtml = (isOnSale && originalPriceValue) ? `<small style="color:#6b7280; text-decoration:line-through; margin-left:8px;">₱${originalPriceValue.toFixed(2)}</small>` : '';
+      let sale = '';
+      if (isOnSale) {
+        const percent = originalPriceValue ? Math.round((1 - displayPriceValue / originalPriceValue) * 100) : 0;
+        sale = `<span class="book-card-badge">${percent}% OFF</span>`;
+      } else if (item.sale) {
+        sale = `<span class="book-card-badge">${item.sale}% OFF</span>`;
+      }
+      const genreLabel = item.genre ? `<div class="book-card-genre">${item.genre}</div>` : '';
+      const reviewSummary = getItemReviewSummary(item);
+      const id = item.item_id || item.id;
+      const itemData = encodeURIComponent(JSON.stringify(item));
+      return `
+          <article class="book-card" data-item-id="${id}" onclick="showBookPreview(JSON.parse(decodeURIComponent('${itemData}')))">
+            <img src="${image}" alt="${title}" />
+            <div class="book-card-body">
+              ${sale}
+              <h3 class="book-card-title">${title}</h3>
+              <p class="book-card-author">${author}</p>
+              ${genreLabel}
+              <p class="book-card-description">${snippet}</p>
+              <div class="book-card-meta"><span>${availableStock} stocks</span></div>
+              <div style="margin-top:8px; font-weight:700;">${displayPrice}${originalPriceHtml}</div>
+              <div class="book-preview-buttons" style="margin-top: 16px; display:flex; gap:10px; flex-wrap:wrap;">
+                <button class="button button-primary" type="button" onclick="event.stopPropagation(); addToCart(JSON.parse(decodeURIComponent('${itemData}')))">Add to cart</button>
+              </div>
+            </div>
+          </article>
+        `;
+    }
+
+    function renderBooks(items, targetContainer = booksContainer) {
+      targetContainer.innerHTML = items.map(renderBookCard).join('');
+    }
+
+    async function showBookPreview(item) {
+      const title = item.description || item.title || 'Untitled book';
+      const image = item.img_path || item.image || 'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=800&q=80';
+      const author = item.author || item.subtitle || 'Unknown author';
+      const genre = item.genre || 'General';
+      const isOnSale = item.on_sale && item.sale_price;
+      const displayPriceValue = isOnSale ? Number(item.sale_price) : (item.sell_price ? Number(item.sell_price) : item.price ? Number(item.price) : 0);
+      const price = displayPriceValue ? `₱${displayPriceValue.toFixed(2)}` : 'Free';
+      const originalPriceValue = item.sell_price ? Number(item.sell_price) : (item.price ? Number(item.price) : 0);
+      const originalHtml = (isOnSale && originalPriceValue) ? ` <small style="text-decoration:line-through;color:#777;">₱${originalPriceValue.toFixed(2)}</small>` : '';
+      const description = item.description_text || 'No description available yet.';
+
+      // If item has multiple images, populate gallery
+      const galleryMain = document.getElementById('previewImage');
+      const galleryThumbs = document.getElementById('previewThumbs');
+
+      // Determine images array: prefer ItemImages, fallback to img_path
+      const images = Array.isArray(item.ItemImages) && item.ItemImages.length ? item.ItemImages.map(im => im.file_path || im.filePath || im.file_path) : [(item.img_path || item.image)];
+
+      galleryThumbs.innerHTML = images.map((src, idx) => `<img class="preview-thumb" src="${src}" data-idx="${idx}" alt="thumb-${idx}" />`).join('');
+      galleryMain.src = images[0] || image;
+      galleryMain.alt = title;
+      document.getElementById('previewTitle').textContent = title;
+      document.getElementById('previewGenre').textContent = genre;
+      const previewCard = document.querySelector('.book-preview-card');
+      if (galleryMain) {
+        galleryMain.style.cursor = 'default';
+        galleryMain.onclick = null;
+      }
+      document.getElementById('previewAuthor').textContent = `By ${author}`;
+      const stockLimit = item.Stock?.quantity != null ? Number(item.Stock.quantity) : null;
+      document.getElementById('previewPrice').innerHTML = price + originalHtml;
+      document.getElementById('previewDescription').textContent = description;
+      document.getElementById('previewStockInfo').textContent = stockLimit != null ? `Available: ${stockLimit}` : 'Available: 1+';
+      const itemId = item.item_id || item.id;
+      await loadPreviewReviews(itemId);
+      await renderPreviewReviewForm(itemId);
+      const quantityInput = document.getElementById('previewQuantity');
+      const quantityError = document.getElementById('previewQuantityError');
+      quantityInput.value = 1;
+      quantityInput.max = stockLimit || 20;
+      quantityError.style.display = 'none';
+
+      quantityInput.addEventListener('input', () => {
+        let value = Math.max(1, Number(quantityInput.value) || 1);
+        if (stockLimit != null && value > stockLimit) {
+          value = stockLimit;
+          quantityError.textContent = `Only ${stockLimit} available for this item.`;
+          quantityError.style.display = 'block';
+        } else {
+          quantityError.style.display = 'none';
+        }
+        quantityInput.value = value;
+      });
+
+      document.getElementById('previewAddBtn').onclick = () => {
+        const qty = Math.max(1, Number(quantityInput.value) || 1);
+        if (stockLimit != null && qty > stockLimit) {
+          quantityError.textContent = `Only ${stockLimit} available for this item.`;
+          quantityError.style.display = 'block';
+          return;
+        }
+        addToCart({ ...item, quantity: qty, stock_quantity: stockLimit });
+        closeBookPreview();
+      };
+      document.getElementById('previewBuyBtn').onclick = () => {
+        const qty = Math.max(1, Number(quantityInput.value) || 1);
+        if (stockLimit != null && qty > stockLimit) {
+          quantityError.textContent = `Only ${stockLimit} available for this item.`;
+          quantityError.style.display = 'block';
+          return;
+        }
+        addToCart({ ...item, quantity: qty, stock_quantity: stockLimit });
+        window.location.href = '/cart';
+      };
+      // Thumbnail click swaps main image
+      galleryThumbs.querySelectorAll('.preview-thumb').forEach(imgEl => {
+        imgEl.addEventListener('click', (e) => {
+          const idx = Number(e.currentTarget.dataset.idx || 0);
+          galleryMain.src = images[idx];
+        });
+      });
+      const modal = document.getElementById('bookPreviewModal');
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeBookPreview() {
+      const modal = document.getElementById('bookPreviewModal');
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
+    }
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        closeBookPreview();
+      }
+    });
+
+    function renderGenreCollections(items) {
+      const groups = items.reduce((acc, item) => {
+        const genre = (item.genre || 'General').trim() || 'General';
+        if (!acc[genre]) acc[genre] = [];
+        acc[genre].push(item);
+        return acc;
+      }, {});
+
+      const sections = Object.keys(groups).sort().map(genre => `
+        <div class="genre-group">
+          <h3 class="genre-group-title">${genre}</h3>
+          <div class="book-grid">
+            ${groups[genre].map(renderBookCard).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      booksContainer.innerHTML = sections || '<p class="section-description">No books available yet.</p>';
+    }
+
+    async function loadBooks() {
+      try {
+        const response = await fetch('/api/v1/items');
+        const data = await response.json();
+        const rows = Array.isArray(data) ? data : data.rows || data.items || data.data || [];
+        const items = rows.length ? rows : sampleBooks;
+        loadedItems = items;
+        filteredItems = [];
+        renderBooksView();
+        renderBestSellers(items);
+        renderNewArrivals(items);
+        renderSaleBooks(items);
+        maybeOpenRedirectPreview();
+      } catch (error) {
+        loadedItems = sampleBooks;
+        filteredItems = [];
+        renderBooksView();
+        renderBestSellers(sampleBooks);
+        renderNewArrivals(sampleBooks);
+        renderSaleBooks(sampleBooks);
+        maybeOpenRedirectPreview();
+      }
+    }
+
+    function maybeOpenRedirectPreview() {
+      const rawRedirect = localStorage.getItem('bookverseReviewRedirect');
+      if (!rawRedirect) return;
+
+      try {
+        const redirect = JSON.parse(rawRedirect);
+        const itemId = Number(redirect?.itemId);
+        if (!itemId) {
+          localStorage.removeItem('bookverseReviewRedirect');
+          return;
+        }
+        const item = loadedItems.find(i => Number(i.item_id || i.id) === itemId);
+        if (item) {
+          showBookPreview(item);
+        }
+      } catch (error) {
+        console.warn('Invalid review redirect payload:', error);
+      } finally {
+        localStorage.removeItem('bookverseReviewRedirect');
+      }
+    }
+
+    function showSection(sectionId) {
+      const sections = document.querySelectorAll('main section');
+      sections.forEach(section => {
+        section.classList.toggle('hidden-section', section.id !== sectionId);
+      });
+      const navLinks = document.querySelectorAll('.category-nav .nav-link');
+      navLinks.forEach(link => link.classList.toggle('active', link.dataset.section === sectionId));
+    }
+
+    document.querySelectorAll('.category-nav .nav-link').forEach(link => {
+      link.addEventListener('click', (event) => {
+        event.preventDefault();
+        const sectionId = link.dataset.section;
+        if (sectionId) {
+          showSection(sectionId);
+        }
+      });
+    });
+
+    function performSearch() {
+      const q = (searchInput && searchInput.value || '').trim().toLowerCase();
+      const items = loadedItems.length ? loadedItems : sampleBooks;
+      if (!q) {
+        filteredItems = [];
+        renderBooksView();
+        renderBestSellers(items);
+        renderNewArrivals(items);
+        renderSaleBooks(items);
+        return;
+      }
+      filteredItems = items.filter(item => {
+        const title = (item.description || item.title || '').toString().toLowerCase();
+        const author = (item.author || item.subtitle || '').toString().toLowerCase();
+        const genre = (item.genre || '').toString().toLowerCase();
+        return title.includes(q) || author.includes(q) || genre.includes(q);
+      });
+      currentPage = 1;
+      infinitePage = 1;
+      renderBooksView();
+      renderBestSellers(filteredItems.length ? filteredItems : items);
+      renderNewArrivals(filteredItems.length ? filteredItems : items);
+      renderSaleBooks(filteredItems.length ? filteredItems : items);
+    }
+
+    function renderUserActions() {
+      const userActions = document.getElementById('userActions');
+      const raw = localStorage.getItem('bookverseUser');
+      const user = raw ? JSON.parse(raw) : null;
+      if (!user) {
+        return;
+      }
+
+      const adminLink = user.role === 'admin' ? `<a href="/admin">Admin</a>` : '';
+
+      userActions.innerHTML = `
+        <span class="user-greeting">Hello, ${user.name || 'Customer'}</span>
+        <a href="/profile">My Account</a>
+        <a href="/my-orders">My Orders</a>
+        ${adminLink}
+        <a href="/cart" class="cart">Cart <span id="cartCount">0</span></a>
+        <a href="#" id="logoutButton">Logout</a>
+      `;
+
+      document.getElementById('logoutButton').addEventListener('click', (event) => {
+        event.preventDefault();
+        localStorage.removeItem('bookverseToken');
+        localStorage.removeItem('bookverseUser');
+        window.location.href = '/login';
+      });
+    }
+
+    const paginationModeBtn = document.getElementById('paginationModeBtn');
+    const infiniteModeBtn = document.getElementById('infiniteModeBtn');
+    const booksViewInfo = document.getElementById('booksViewInfo');
+    const booksPaginationControls = document.getElementById('booksPaginationControls');
+
+    let viewMode = localStorage.getItem('bookverseBooksViewMode') || 'pagination';
+    let currentPage = 1;
+    const itemsPerPage = 8;
+    let infinitePage = 1;
+    let infiniteLoading = false;
+
+    const setViewMode = (mode) => {
+      viewMode = mode;
+      localStorage.setItem('bookverseBooksViewMode', mode);
+      currentPage = 1;
+      infinitePage = 1;
+      booksContainer.innerHTML = '';
+      booksPaginationControls.innerHTML = '';
+      booksViewInfo.textContent = mode === 'pagination'
+        ? `Showing page ${currentPage} of ${Math.ceil((loadedItems.length || sampleBooks.length) / itemsPerPage)}`
+        : 'Infinite scroll mode: scroll down to load more books until there are no more books.';
+      paginationModeBtn.classList.toggle('button-primary', mode === 'pagination');
+      paginationModeBtn.classList.toggle('button-secondary', mode !== 'pagination');
+      infiniteModeBtn.classList.toggle('button-primary', mode === 'infinite');
+      infiniteModeBtn.classList.toggle('button-secondary', mode !== 'infinite');
+      renderBooksView();
+    };
+
+    const renderPaginationControls = () => {
+      if (viewMode !== 'pagination') {
+        booksPaginationControls.innerHTML = '';
+        return;
+      }
+      const itemCount = loadedItems.length || sampleBooks.length;
+      const totalPages = Math.max(1, Math.ceil(itemCount / itemsPerPage));
+      const prevDisabled = currentPage <= 1;
+      const nextDisabled = currentPage >= totalPages;
+      booksPaginationControls.innerHTML = `
+        <button type="button" class="button ${prevDisabled ? 'button-secondary' : 'button-primary'}" ${prevDisabled ? 'disabled' : ''} id="prevPageBtn">Previous</button>
+        <span style="align-self:center; color:#444;">Page ${currentPage} of ${totalPages}</span>
+        <button type="button" class="button ${nextDisabled ? 'button-secondary' : 'button-primary'}" ${nextDisabled ? 'disabled' : ''} id="nextPageBtn">Next</button>
+      `;
+      document.getElementById('prevPageBtn').addEventListener('click', () => {
+        if (currentPage > 1) {
+          currentPage -= 1;
+          renderBooksView();
+        }
+      });
+      document.getElementById('nextPageBtn').addEventListener('click', () => {
+        if (currentPage < totalPages) {
+          currentPage += 1;
+          renderBooksView();
+        }
+      });
+    };
+
+    const renderBooksView = () => {
+      const items = loadedItems.length ? loadedItems : sampleBooks;
+      if (viewMode === 'pagination') {
+        const totalPages = Math.max(1, Math.ceil(items.length / itemsPerPage));
+        if (currentPage > totalPages) currentPage = totalPages;
+        const start = (currentPage - 1) * itemsPerPage;
+        const end = start + itemsPerPage;
+        renderBooks(items.slice(start, end));
+        booksViewInfo.textContent = `Showing page ${currentPage} of ${totalPages}`;
+        renderPaginationControls();
+      } else {
+        renderBooks(items.slice(0, infinitePage * itemsPerPage));
+        const more = items.length > infinitePage * itemsPerPage;
+        booksViewInfo.textContent = more
+          ? `Infinite scroll: loaded ${Math.min(items.length, infinitePage * itemsPerPage)} of ${items.length} books.`
+          : `Infinite scroll: showing all ${items.length} books.`;
+        booksPaginationControls.innerHTML = more ? '<span style="color:#444;">Scroll down to load more</span>' : '<span style="color:#444;">No more books to load</span>';
+      }
+    };
+
+    const handleScrollForInfinite = () => {
+      if (viewMode !== 'infinite' || infiniteLoading) return;
+      const rect = booksContainer.getBoundingClientRect();
+      if (rect.bottom - window.innerHeight < 160) {
+        infiniteLoading = true;
+        setTimeout(() => {
+          const items = loadedItems.length ? loadedItems : sampleBooks;
+          const totalPages = Math.max(1, Math.ceil(items.length / itemsPerPage));
+          if (infinitePage < totalPages) {
+            infinitePage += 1;
+            renderBooksView();
+          }
+          infiniteLoading = false;
+        }, 250);
+      }
+    };
+
+    paginationModeBtn.addEventListener('click', () => setViewMode('pagination'));
+    infiniteModeBtn.addEventListener('click', () => setViewMode('infinite'));
+    window.addEventListener('scroll', handleScrollForInfinite);
+
+    loadBooksButton.addEventListener('click', loadBooks);
+    checkUserOnLoad().then(() => {
+      renderUserActions();
+      updateCartCount();
+      setViewMode(viewMode);
+      loadBooks();
+    });
+
+    if (searchButton) searchButton.addEventListener('click', performSearch);
+    if (searchInput) searchInput.addEventListener('keyup', (e) => { if (e.key === 'Enter') performSearch(); });
+
+    // Side cart behaviour
+    const sideCart = document.getElementById('sideCart');
+    const sideCartItems = document.getElementById('sideCartItems');
+    const closeSideCart = document.getElementById('closeSideCart');
+    const cartToast = document.getElementById('cartToast');
+
+    function openSideCart() {
+      renderSideCartItems();
+      sideCart.classList.add('open');
+      sideCart.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeSideCartFn() {
+      sideCart.classList.remove('open');
+      sideCart.setAttribute('aria-hidden', 'true');
+    }
+
+    closeSideCart.addEventListener('click', (e) => { e.preventDefault(); closeSideCartFn(); });
+
+    function renderBestSellers(items) {
+      const sorted = [...items].sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
+      renderBooks(sorted.slice(0, 4), bestSellersContainer);
+    }
+
+    function renderNewArrivals(items) {
+      const newest = items.filter(item => item.isNew);
+      renderBooks(newest.length ? newest : items.slice(0, 3), newArrivalsContainer);
+    }
+
+    function renderSaleBooks(items) {
+      // Only show items that explicitly have a `sale` value set by admin/data.
+      // Consider items flagged with `on_sale` or having a `sale_price` set by admin.
+      const saleItems = (items || []).filter(item => {
+        if (!item) return false;
+        if (item.on_sale) return true;
+        if (item.sale_price) return Number(item.sale_price) > 0;
+        if (item.sale != null) return Number(item.sale) > 0;
+        return false;
+      });
+
+      if (saleItems.length) {
+        renderBooks(saleItems, saleBooksContainer);
+      } else {
+        saleBooksContainer.innerHTML = '<p class="section-description">No sale items currently.</p>';
+      }
+    }
+
+    function sanitizeBadWords(text) {
+      if (!text || typeof text !== 'string') return text;
+      return badWords.reduce((current, badWord) => {
+        const pattern = new RegExp(`\\b${badWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'gi');
+        return current.replace(pattern, match => '*'.repeat(match.length));
+      }, text);
+    }
+
+    function containsBadWords(text) {
+      if (!text || typeof text !== 'string') return false;
+      return badWords.some(badWord => new RegExp(`\\b${badWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(text));
+    }
+
+    function renderPreviewReviewSection(reviews) {
+      const previewReviewList = document.getElementById('previewReviewList');
+      if (!previewReviewList) return;
+      if (!Array.isArray(reviews) || reviews.length === 0) {
+        previewReviewList.innerHTML = '<p class="section-description" style="margin:0;">No reviews yet for this book. Be the first to leave one after delivery.</p>';
+        return;
+      }
+      previewReviewList.innerHTML = reviews.map(review => `
+        <article class="review-card" style="margin-bottom:14px;">
+          <div class="review-card-header">
+            <h4 style="font-size:1rem; margin:0;">${review.reviewer || 'Customer'}</h4>
+            <span class="review-stars">${'★'.repeat(review.rating)}${'☆'.repeat(5 - review.rating)}</span>
+          </div>
+          <p style="margin:12px 0 0;">${review.comment}</p>
+          <div class="review-author" style="margin-top:10px;">${new Date(review.created_at || review.createdAt || Date.now()).toLocaleDateString()}</div>
+        </article>
+      `).join('');
+    }
+
+    async function loadPreviewReviews(itemId) {
+      if (!itemId) {
+        renderPreviewReviewSection([]);
+        return;
+      }
+      try {
+        const response = await fetch(`/api/v1/reviews?itemId=${itemId}`);
+        if (!response.ok) {
+          renderPreviewReviewSection([]);
+          return;
+        }
+        const reviews = await response.json();
+        const normalizedReviews = Array.isArray(reviews) ? reviews : [];
+        const count = normalizedReviews.length;
+        const sum = normalizedReviews.reduce((total, review) => total + (Number(review.rating) || 0), 0);
+        const average = count ? sum / count : 0;
+        itemReviewSummaries[itemId] = { count, average, sum };
+        if (count) {
+          updateBookCardReviewLabel(itemId, count, average);
+        }
+        renderPreviewReviewSection(normalizedReviews);
+      } catch (error) {
+        console.warn('Unable to load preview reviews:', error);
+        renderPreviewReviewSection([]);
+      }
+    }
+
+    async function canReviewItem(itemId) {
+      if (!itemId) return false;
+      const deliveredIds = await getDeliveredItemIds();
+      return deliveredIds.has(Number(itemId));
+    }
+
+    async function renderPreviewReviewForm(itemId) {
+      if (!previewReviewFormContainer) return;
+      currentPreviewItemId = itemId;
+      previewReviewFormContainer.innerHTML = '';
+
+      const token = localStorage.getItem('bookverseToken');
+      if (!token) {
+        previewReviewFormContainer.innerHTML = '<p style="margin-top:12px; color:#4b5563;">Login to save reviews after delivery. Reviews can only be written from My Orders.</p>';
+        return;
+      }
+
+      previewReviewFormContainer.innerHTML = '<p style="margin-top:12px; color:#4b5563;">Reviews can only be submitted from My Orders after delivery. Open My Orders to leave or edit your review.</p>';
+    }
+
+    async function submitPreviewReview(event) {
+      event.preventDefault();
+      const ratingInput = document.querySelector('input[name="previewRating"]:checked');
+      const commentInput = document.getElementById('previewReviewComment');
+      const messageBox = document.getElementById('previewReviewMessage');
+      const rating = ratingInput ? Number(ratingInput.value) : 0;
+      const comment = commentInput ? commentInput.value.trim() : '';
+
+      if (!messageBox) return;
+      messageBox.style.display = 'block';
+
+      if (!rating || rating < 1 || rating > 5 || !comment) {
+        messageBox.textContent = 'Please choose a rating and write a review comment.';
+        messageBox.className = 'message error';
+        return;
+      }
+
+      await loadBadWords();
+      const censoredComment = containsBadWords(comment) ? sanitizeBadWords(comment) : comment;
+      if (censoredComment !== comment) {
+        if (commentInput) commentInput.value = censoredComment;
+        messageBox.textContent = 'Prohibited words were censored in your review.';
+        messageBox.className = 'message error';
+      }
+
+      const token = localStorage.getItem('bookverseToken');
+      if (!token) {
+        messageBox.textContent = 'Please login to submit your review.';
+        messageBox.className = 'message error';
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/v1/reviews', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({ item_id: currentPreviewItemId, rating, review_text: censoredComment })
+        });
+        const result = await res.json();
+        if (!res.ok) {
+          messageBox.textContent = result.error || 'Unable to submit review.';
+          messageBox.className = 'message error';
+          return;
+        }
+
+        messageBox.textContent = 'Review submitted successfully. It now appears on this item.';
+        messageBox.className = 'message success';
+        if (commentInput) commentInput.value = '';
+        if (ratingInput) ratingInput.checked = false;
+        await loadPreviewReviews(currentPreviewItemId);
+      } catch (error) {
+        console.error('Preview review submit error:', error);
+        messageBox.textContent = 'Unable to submit review right now. Please try again later.';
+        messageBox.className = 'message error';
+      }
+    }
+
+    function renderSideCartItems() {
+      const cart = getCart();
+      if (!cart || cart.length === 0) {
+        sideCartItems.innerHTML = '<div class="cart-empty">Your cart is empty.</div>';
+        document.getElementById('sideCartTotal').textContent = '₱0.00';
+        return;
+      }
+      const rows = cart.map(it => {
+        const price = it.sell_price ? Number(it.sell_price) : 0;
+        return `
+          <div class="side-cart-row">
+            <img src="${it.img_path || ''}" alt="${it.description || ''}" />
+            <div class="side-cart-row-body">
+              <div class="side-cart-row-title">${it.description}</div>
+              <div class="side-cart-row-meta">Qty: ${it.quantity} • ₱${(price * it.quantity).toFixed(2)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      sideCartItems.innerHTML = rows;
+      const total = cart.reduce((s, it) => s + ((it.sell_price ? Number(it.sell_price) : 0) * (it.quantity || 1)), 0);
+      document.getElementById('sideCartTotal').textContent = `₱${total.toFixed(2)}`;
+    }
+
+    function showCartToast(message, timeout = 2600) {
+      cartToast.textContent = message;
+      cartToast.classList.remove('hidden');
+      cartToast.classList.add('show');
+      setTimeout(() => {
+        cartToast.classList.remove('show');
+        cartToast.classList.add('hidden');
+      }, timeout);
+    }
+
+    function showMessage(message, type = 'info', timeout = 3000) {
+      const prefix = type === 'error' ? '⚠️ ' : type === 'success' ? '✅ ' : '';
+      showCartToast(prefix + message, timeout);
+    }
+
+    // Close side cart when clicking outside on small screens
+    document.addEventListener('click', (e) => {
+      if (!sideCart.classList.contains('open')) return;
+      if (!sideCart.contains(e.target) && !e.target.closest('.cart')) {
+        closeSideCartFn();
+      }
+    });
+
+    const checkoutBtn = document.getElementById('checkoutBtn');
+    checkoutBtn?.addEventListener('click', (event) => {
+      event.preventDefault();
+      window.location.href = '/cart';
+    });
+  </script>
+</body>
+</html>
